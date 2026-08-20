@@ -1,8 +1,11 @@
 return {
   {
     'dmmulroy/ts-error-translator.nvim',
-    ft = { 'typescript', 'typescriptreact', 'javascript', 'javascriptreact' },
+    -- ft = { 'typescript', 'typescriptreact', 'javascript', 'javascriptreact' },
     opts = {
+      servers = {
+        'ts_ls',
+      },
       auto_attach = true,
     },
   },

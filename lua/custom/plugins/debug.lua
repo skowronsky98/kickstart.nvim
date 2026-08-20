@@ -68,21 +68,21 @@ return {
       }
 
       -- JS/TS adapter
-      local dap_server = vim.fn.stdpath 'data' .. '/mason/packages/js-debug-adapter/js-debug/src/dapDebugServer.js'
+      local js_debug_adapter = vim.fn.stdpath 'data' .. '/mason/bin/js-debug-adapter'
 
-      -- IMPORTANT: host must be '::1' (IPv6), NOT '127.0.0.1' (IPv4).
-      -- js-debug-adapter binds to ::1 on macOS. Using 127.0.0.1 causes ECONNREFUSED.
-      -- Port must use '${port}' template (not math.random) so nvim-dap manages
-      -- process startup timing and avoids race conditions.
-      dap.adapters['pwa-node'] = {
-        type = 'server',
-        host = '::1',
-        port = '${port}',
-        executable = {
-          command = 'node',
-          args = { dap_server, '${port}' },
-        },
-      }
+      dap.adapters['pwa-node'] = function(callback)
+        local port = math.random(30000, 40000)
+
+        callback {
+          type = 'server',
+          host = '127.0.0.1',
+          port = port,
+          executable = {
+            command = js_debug_adapter,
+            args = { tostring(port), '127.0.0.1' },
+          },
+        }
+      end
 
       -- Alias for .vscode/launch.json compatibility
       dap.adapters['node'] = dap.adapters['pwa-node']
