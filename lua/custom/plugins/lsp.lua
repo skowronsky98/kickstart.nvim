@@ -2,8 +2,8 @@ return {
   {
     'neovim/nvim-lspconfig',
     dependencies = {
-      { 'williamboman/mason.nvim', config = true },
-      'williamboman/mason-lspconfig.nvim',
+      { 'mason-org/mason.nvim', opts = {} },
+      'mason-org/mason-lspconfig.nvim',
       'WhoIsSethDaniel/mason-tool-installer.nvim',
       { 'j-hui/fidget.nvim', opts = {} },
       { 'folke/lazydev.nvim', ft = 'lua', opts = {} },
@@ -58,7 +58,29 @@ return {
       })
 
       local capabilities = vim.lsp.protocol.make_client_capabilities()
-      capabilities = vim.tbl_deep_extend('force', capabilities, require('cmp_nvim_lsp').default_capabilities())
+      capabilities = require('blink.cmp').get_lsp_capabilities(capabilities)
+
+      -- TypeScript 7+ ships its own language server (`tsc --lsp`); repos on older versions keep ts_ls.
+      local ts7_cache = {}
+      local function has_ts7(root)
+        if ts7_cache[root] == nil then
+          local bin = vim.fs.joinpath(root, 'node_modules/.bin/tsc')
+          local version = vim.fn.executable(bin) == 1 and vim.version.parse(vim.system({ bin, '--version' }, { text = true }):wait().stdout or '')
+          ts7_cache[root] = version and version.major >= 7 or false
+        end
+        return ts7_cache[root]
+      end
+      -- Attach `name` only in repos whose TypeScript 7 status equals `want_ts7`, so exactly one of ts_ls/tsc runs.
+      local function ts_root_dir(name, want_ts7)
+        local default = vim.lsp.config[name].root_dir
+        return function(bufnr, on_dir)
+          local lockfiles = { 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lockb', 'bun.lock' }
+          local root = vim.fs.root(bufnr, { lockfiles, { '.git' } }) or vim.fn.getcwd()
+          if has_ts7(root) == want_ts7 then
+            default(bufnr, on_dir)
+          end
+        end
+      end
 
       local servers = {
         clangd = {},
@@ -77,7 +99,8 @@ return {
             },
           },
         },
-        ts_ls = {},
+        ts_ls = { root_dir = ts_root_dir('ts_ls', false) },
+        eslint = {},
         intelephense = {},
         terraformls = {},
         lua_ls = {
@@ -90,20 +113,33 @@ return {
         },
       }
 
-      require('mason').setup()
-
       local extra_tools = { 'stylua', 'prettierd', 'tflint', 'goimports', 'markdownlint' }
       local ensure_installed = vim.tbl_keys(servers)
       vim.list_extend(ensure_installed, extra_tools)
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
-      require('mason-lspconfig').setup {}
+      require('mason-lspconfig').setup { automatic_enable = { exclude = { 'tflint' } } }
 
       for server_name, server in pairs(servers) do
         server.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server.capabilities or {})
         vim.lsp.config(server_name, server)
         vim.lsp.enable(server_name)
       end
+
+      -- Not in `servers`: the binary comes from the repo's node_modules, not from Mason.
+      vim.lsp.config('tsc', {
+        capabilities = capabilities,
+        root_dir = ts_root_dir('tsc', true),
+        -- has_ts7 already proved this binary exists; lspconfig's own lookup falls back to `tsc` on PATH here.
+        cmd = function(dispatchers, config)
+          return vim.lsp.rpc.start({ vim.fs.joinpath(config.root_dir, 'node_modules/.bin/tsc'), '--lsp', '--stdio' }, dispatchers)
+        end,
+      })
+      vim.lsp.enable 'tsc'
+
+      -- Lint diagnostics in repos with a biome.json; the binary comes from the repo's node_modules.
+      vim.lsp.config('biome', { capabilities = capabilities })
+      vim.lsp.enable 'biome'
     end,
   },
 }

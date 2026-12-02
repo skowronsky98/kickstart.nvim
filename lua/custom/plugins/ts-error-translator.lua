@@ -5,6 +5,7 @@ return {
     opts = {
       servers = {
         'ts_ls',
+        'tsc',
       },
       auto_attach = true,
     },

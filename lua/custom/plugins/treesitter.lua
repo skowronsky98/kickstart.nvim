@@ -4,12 +4,7 @@ return {
     lazy = false,
     build = ':TSUpdate',
     config = function()
-      local treesitter = require 'nvim-treesitter'
-      local install = require 'nvim-treesitter.install'
-      install.prefer_git = true
-      install.compilers = { 'clang', 'gcc' }
-
-      treesitter.install {
+      require('nvim-treesitter').install {
         'c',
         'go',
         'html',
