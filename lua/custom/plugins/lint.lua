@@ -21,7 +21,8 @@ return {
       vim.api.nvim_create_autocmd('VimLeavePre', {
         group = lint_augroup,
         callback = function()
-          local nvim_count = tonumber(vim.fn.system "pgrep -xc nvim 2>/dev/null") or 0
+          -- One `nvim --embed` per editor, this one included.
+          local nvim_count = tonumber(vim.fn.system "pgrep -f 'nvim --embed' 2>/dev/null | wc -l") or 0
           if nvim_count <= 1 then
             -- Last nvim: kill all mason-managed tflint (both --langserver and --act-as-bundled-plugin)
             vim.fn.system "pkill -9 -f '/nvim/mason/bin/tflint' 2>/dev/null; true"

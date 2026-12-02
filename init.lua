@@ -81,7 +81,8 @@ vim.api.nvim_create_autocmd('VimLeavePre', {
     -- Kill LSP servers (direct children communicating via stdio: ts_ls, terraformls, etc.)
     vim.fn.system(string.format('pkill -TERM -P %d 2>/dev/null; true', vim.fn.getpid()))
     -- prettierd daemonizes itself (double-fork) so it's never a direct child
-    local nvim_count = tonumber(vim.fn.system 'pgrep -xc nvim 2>/dev/null') or 0
+    -- One `nvim --embed` per editor, this one included (the TUI is a second `nvim` process).
+    local nvim_count = tonumber(vim.fn.system "pgrep -f 'nvim --embed' 2>/dev/null | wc -l") or 0
     if nvim_count <= 1 then
       vim.fn.system 'pkill -9 -x prettierd 2>/dev/null; true'
     end
