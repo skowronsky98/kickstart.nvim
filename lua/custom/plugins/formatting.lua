@@ -28,11 +28,11 @@ return {
         lua = { 'stylua' },
         c = { 'clang_format' },
         cpp = { 'clang_format' },
-        javascript = { 'biome-check', 'prettierd' },
-        typescript = { 'biome-check', 'prettierd' },
-        javascriptreact = { 'biome-check', 'prettierd' },
-        typescriptreact = { 'biome-check', 'prettierd' },
-        json = { 'biome-check', 'prettierd' },
+        javascript = { 'biome-check', 'bun_fmt', 'prettierd' },
+        typescript = { 'biome-check', 'bun_fmt', 'prettierd' },
+        javascriptreact = { 'biome-check', 'bun_fmt', 'prettierd' },
+        typescriptreact = { 'biome-check', 'bun_fmt', 'prettierd' },
+        json = { 'biome-check', 'bun_fmt', 'prettierd' },
         html = { 'prettierd', 'prettier' },
         mjml = { 'prettierd', 'prettier' },
         css = { 'prettierd', 'prettier' },
@@ -42,8 +42,17 @@ return {
         terraform = { 'terraform_fmt' },
         tf = { 'terraform_fmt' },
       },
-      -- Only in repos with a biome.json; everywhere else the next formatter in the list runs.
-      formatters = { ['biome-check'] = { require_cwd = true } },
+      formatters = {
+        -- Only in repos with a biome.json; everywhere else the next formatter in the list runs.
+        ['biome-check'] = { require_cwd = true },
+        -- Only in repos with a bun.lock; everywhere else the next formatter in the list runs.
+        bun_fmt = {
+          command = 'bun',
+          args = { 'fmt', '--stdin-filepath', '$FILENAME' },
+          cwd = function(_, ctx) return vim.fs.root(ctx.dirname, 'bun.lock') end,
+          require_cwd = true,
+        },
+      },
       default_format_opts = { stop_after_first = true },
     },
   },

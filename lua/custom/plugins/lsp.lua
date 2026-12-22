@@ -140,6 +140,18 @@ return {
       -- Lint diagnostics in repos with a biome.json; the binary comes from the repo's node_modules.
       vim.lsp.config('biome', { capabilities = capabilities })
       vim.lsp.enable 'biome'
+
+      -- Same for repos with an oxlint config. lspconfig's own root_dir starts the server even without one.
+      vim.lsp.config('oxlint', {
+        capabilities = capabilities,
+        root_dir = function(bufnr, on_dir)
+          local root = vim.fs.root(bufnr, { '.oxlintrc.json', '.oxlintrc.jsonc', 'oxlint.config.ts' })
+          if root then
+            on_dir(root)
+          end
+        end,
+      })
+      vim.lsp.enable 'oxlint'
     end,
   },
 }
