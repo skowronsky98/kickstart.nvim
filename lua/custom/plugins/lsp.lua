@@ -152,6 +152,13 @@ return {
         end,
       })
       vim.lsp.enable 'oxlint'
+
+      -- SourceKit-LSP comes from the Swift toolchain, outside Mason.
+      vim.lsp.config('sourcekit', {
+        capabilities = capabilities,
+        filetypes = { 'swift' },
+      })
+      vim.lsp.enable 'sourcekit'
     end,
   },
 }
